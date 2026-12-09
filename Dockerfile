@@ -1,7 +1,8 @@
 FROM rust:1-alpine AS builder
+SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 RUN apk add --no-cache musl-dev
 WORKDIR /src
-COPY Cargo.toml ./
+COPY Cargo.toml Cargo.lock ./
 COPY src ./src
 COPY contracts ./contracts
 RUN HOST_TARGET="$(rustc -vV | sed -n 's/host: //p')" \
@@ -14,4 +15,5 @@ FROM gcr.io/distroless/static-debian12:nonroot AS prod
 COPY --from=builder --chown=nonroot:nonroot /out/events /events
 USER nonroot
 EXPOSE 4002
+HEALTHCHECK --interval=10s --timeout=3s --retries=5 CMD ["/events", "--healthcheck"]
 ENTRYPOINT ["/events"]
